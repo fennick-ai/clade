@@ -46,7 +46,7 @@ function treeSvg(T,pos,lay,W,opts){
   const pr=new Set(opts.interactive?C.prunable(T):[]);
   (function f(n,par){ const p=P(n.id); const drag=pr.has(n.id);
     if(n.k){ n.k.forEach(c=>f(c,n)); s+=`<circle class="nd${drag?' dr':''}" data-id="${n.id}" cx="${p.x}" cy="${p.y}" r="${drag?6:4.5}" fill="${drag?'#f3efe3':'#6b4a2b'}" stroke="#6b4a2b" stroke-width="2" ${drag?'style="cursor:grab;touch-action:none"':''}/>`; if(drag) s+=`<circle class="hit" data-id="${n.id}" cx="${p.x}" cy="${p.y}" r="13" fill="transparent" style="cursor:grab;touch-action:none"/>`; }
-    else { const og=n.t===0; const hov=opts.hoverTaxon===n.t; s+=`<g class="lf" data-t="${n.t}"><circle ${drag?`class="nd dr" data-id="${n.id}" style="cursor:grab;touch-action:none"`:''} cx="${p.x}" cy="${p.y}" r="${hov?6:4.5}" fill="${og?'#9aa79d':'#2f6b45'}" stroke="#fffdf7" stroke-width="1.5"/>${drag?`<circle class="hit" data-id="${n.id}" cx="${p.x+30}" cy="${p.y}" r="13" fill="transparent" style="cursor:grab;touch-action:none"/><circle class="hit" data-id="${n.id}" cx="${p.x}" cy="${p.y}" r="13" fill="transparent" style="cursor:grab;touch-action:none"/>`:''}<text x="${p.x+10}" y="${p.y+4.5}" font-size="14" ${og?'font-style="italic" fill="#6d776f"':`fill="#26302b" font-weight="${hov?700:500}"`}>${esc(data.names[n.t])}${og?' (outgroup)':''}</text></g>`; }
+    else { const og=n.t===0; const hov=opts.hoverTaxon===n.t; s+=`<g class="lf" data-t="${n.t}"><circle ${drag?`class="nd dr" data-id="${n.id}" style="cursor:grab;touch-action:none"`:''} cx="${p.x}" cy="${p.y}" r="${hov?6:4.5}" fill="${og?'#9aa79d':'#2f6b45'}" stroke="#fffdf7" stroke-width="1.5"/>${drag?`<circle class="hit" data-id="${n.id}" cx="${p.x+30}" cy="${p.y}" r="13" fill="transparent" style="cursor:grab;touch-action:none"/><circle class="hit" data-id="${n.id}" cx="${p.x}" cy="${p.y}" r="13" fill="transparent" style="cursor:grab;touch-action:none"/>`:''}<text x="${p.x+10}" y="${p.y+4.5}" font-size="14" ${og?'font-style="italic" fill="#6d776f"':`fill="#26302b" font-weight="${hov?700:500}"`}>${esc(data.names[n.t])}${og&&!/outgroup/i.test(data.names[n.t])?' (outgroup)':''}</text></g>`; }
   })(T,null);
   return s;
 }
@@ -60,7 +60,7 @@ function Board(el,cfg){
   const stars=sc=>par==null?0:sc<=par?3:sc<=par+Math.max(1,Math.round(par*.05))?2:sc<=par+Math.max(3,Math.round(par*.16))?1:0;
   el.innerHTML=`<div class="status"><div><div class="lab">steps</div><div class="big" id="b-sc">–</div></div><div><div class="lab">${esc(cfg.parLabel||'par')}</div><div class="big" id="b-par" style="color:#6d776f">${par==null?'…':par}</div></div><div><div class="lab">consistency</div><div class="big" id="b-ci" style="font-size:24px;color:#6d776f">–</div></div><div id="b-st" class="stars" style="font-size:26px"></div></div>
   <div class="row" style="margin-bottom:6px"><button class="b ghost" id="b-undo">↶ Undo</button><button class="b ghost" id="b-reset">Restart</button><button class="b ghost" id="b-hint">💡 Hint</button><button class="b ghost" id="b-boot">Bootstrap</button>${cfg.cons?'<button class="b ghost" id="b-cons">Consensus</button>':''}${n<=9?'<button class="b ghost" id="b-land">Landscape</button>':''}${cfg.extra||''}<span id="b-prog" style="width:110px;display:none"><div class="bar"><i></i></div></span></div>
-  <div class="msg" id="b-msg"></div>
+  <div class="msg" id="b-msg"></div>${cfg.first?'<div class="msg" style="background:#eaf3e6;border-radius:8px;padding:6px 10px;color:#26302b"><b>How to play:</b> drag a dot or a name onto another branch to move that group there. The score is the total number of ticks (changes). Get it down to the best possible.</div>':''}
   <div class="treewrap"><svg id="b-svg" xmlns="${NS}" style="display:block;width:100%;touch-action:pan-y"></svg></div>
   <div class="legend"><span><span class="sw" style="background:#2f6b45"></span>drag a dot (or a name) onto another branch</span><span>click a node dot to flip its children</span><span><span class="sw" style="background:#7a8;border:2px solid #c0392b;width:6px"></span>red-edged tick = this character changes more than it has to (homoplasy)</span></div>
   <div class="msg" id="b-hov" style="margin-top:8px">Hover a column of the matrix to follow that character through the tree.</div>
@@ -147,7 +147,7 @@ function showBuild(){
   main.innerHTML=`<div class="grid"><div class="lvls">${levelList()}</div><div><div class="card"><h2>${esc(l.title)}</h2><div style="color:#5b665e">${esc(l.blurb)}</div><div id="board" style="margin-top:8px"></div></div><div id="after"></div></div></div>`;
   main.querySelectorAll('.lvl').forEach(b=>b.onclick=()=>{ cur=+b.dataset.i; showBuild(); });
   const mp=()=>l.mpt.map(s=>C.parse(s,l.data.names));
-  board=Board($('#board'),{data:l.data,par:l.par,nMPT:l.nMPT,seed:100+cur*17,parLabel:'best possible',cons:l.allowConsensus,mpts:mp,onScore:(sc,st,hu)=>{
+  board=Board($('#board'),{data:l.data,par:l.par,nMPT:l.nMPT,seed:100+cur*17,parLabel:'best possible',cons:l.allowConsensus,first:cur===0,mpts:mp,onScore:(sc,st,hu)=>{
     const eff=hu?Math.min(st,2):st; const sv=save.stars=save.stars||{}; const was=sv[l.id]||0; if(eff>was){ sv[l.id]=eff; persist(); if(eff>=1) sfx.win(); main.querySelectorAll('.lvl')[cur].querySelector('.st').textContent='★'.repeat(eff)+'☆'.repeat(3-eff); }
     after(l,sc,st,hu); }});
   window.__clade=board.API;
