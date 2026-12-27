@@ -136,6 +136,12 @@
     rec(C.join(C.leaf(order[0]), C.join(C.leaf(order[1]), C.leaf(order[2]))), 3);
     return { score: best, trees: [...found.values()], nodes };
   };
+  // every tree's score (n<=9): histogram {score:count}
+  C.allScores = function (data) {
+    const n = data.names.length, M = C.masks(data), h = {};
+    const rec = (T, t) => { if (t === n) { const s = C.score(T, M); h[s] = (h[s] || 0) + 1; return; } for (const e of edgeIds(T)) rec(C.insertTaxon(T, t, e), t + 1); };
+    rec(C.join(C.leaf(0), C.join(C.leaf(1), C.leaf(2))), 3); return h;
+  };
   C.strictConsensus = function (trees, n) {
     const cl = trees.map(t => new Set(C.clades(t))); const common = [...cl[0]].filter(m => cl.every(s => s.has(m)));
     return common.filter(m => pc(m) >= 2);
